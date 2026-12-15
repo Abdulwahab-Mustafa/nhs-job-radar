@@ -28,13 +28,11 @@
       "st2",
       "st3",
       "led",
-      "resident",
       "junior",
       "senior",
       "speciality doctor",
       "staff grade",
       "associate specialist",
-      "locum",
       "doctor"
     ],
     "exclude_title_words": [
@@ -54,7 +52,8 @@
       "gp partner",
       "salaried gp",
       "arrs gp",
-      "general practitioner"
+      "general practitioner",
+      "consultant"
     ]
   },
   "telegram": {
