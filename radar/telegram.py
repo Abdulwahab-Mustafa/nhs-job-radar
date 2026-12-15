@@ -5,6 +5,7 @@ local .env file. It is never printed or logged.
 """
 import html
 import json
+from datetime import datetime, timezone
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -54,7 +55,64 @@ def _e(x):
     return html.escape(str(x)) if x else "—"
 
 
-def format_job(job, owner_name=""):
+def _zone(name):
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(name)
+    except Exception:
+        return None
+
+
+def _city(name):
+    return name.split("/")[-1].replace("_", " ")
+
+
+def posted_line(pub_iso, now=None):
+    """Posting time shown in the owner's timezone (TIMEZONE env/secret) plus UK time and age.
+    NHS Jobs postDate is UTC (checked against the RSS pubDate, which is GMT)."""
+    if not pub_iso:
+        return "🕒 Posted: —"
+    try:
+        dt = datetime.strptime(pub_iso[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return f"🕒 Posted: {html.escape(pub_iso)} UTC"
+    now = now or datetime.now(timezone.utc)
+    mine_name = env.get("TIMEZONE") or "UTC"
+    mine, uk = _zone(mine_name), _zone("Europe/London")
+    parts = []
+    if mine is not None and mine_name != "UTC":
+        parts.append(f"{dt.astimezone(mine):%a %d %b %H:%M} {_city(mine_name)}")
+    else:
+        parts.append(f"{dt:%a %d %b %H:%M} UTC")
+    if uk is not None:
+        parts.append(f"{dt.astimezone(uk):%H:%M} UK")
+    mins = int((now - dt).total_seconds() // 60)
+    if mins < 0:
+        ago = "just now"
+    elif mins < 60:
+        ago = f"{mins} min ago"
+    elif mins < 48 * 60:
+        ago = f"{mins // 60} h {mins % 60} min ago"
+    else:
+        ago = f"{mins // 1440} days ago"
+    return f"🕒 Posted: {parts[0]}" + (f" ({parts[1]})" if len(parts) > 1 else "") + f" - {ago}"
+
+
+def _info_lines(info):
+    if not info:
+        return []
+    st, name = info.get("spec_status"), info.get("spec_name")
+    if st == "target":
+        spec = f"🎯 Specialty: {_e(name)} (in your list)"
+    elif st == "other":
+        spec = f"⚪ Specialty: {_e(name)} (not in your list)"
+    else:
+        spec = "❔ Specialty: not clear from the title"
+    lvl = "SHO-level" if info.get("level") == "SHO-level" else "not stated in title - check"
+    return [spec, f"📊 Level: {lvl}"]
+
+
+def format_job(job, owner_name="", info=None):
     """HTML alert text. Scoring comes in Phase 5, so this is a PRELIMINARY alert."""
     head = f"🆕 <b>{_e(job.get('title'))}</b>"
     lines = [
@@ -62,8 +120,9 @@ def format_job(job, owner_name=""):
         f"🏥 {_e(job.get('employer'))}",
         f"📍 {_e(job.get('location'))}  ({_e(job.get('nation'))})",
         f"💷 {_e(job.get('salary'))}   📄 {_e(job.get('contract_type'))}",
+        *_info_lines(info),
         f"⏳ Closes: {_e(job.get('closing_date'))}",
-        f"🕒 Posted: {_e((job.get('pub_date') or '')[:16].replace('T', ' '))} UTC",
+        posted_line(job.get("pub_date")),
         f"🔖 Ref: {_e(job.get('external_ref'))}",
         f"🔗 {html.escape(job.get('url') or '')}",
         "<i>Preliminary alert (rule-based filter). Full eligibility score comes later.</i>",
