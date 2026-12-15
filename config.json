@@ -1,0 +1,72 @@
+{
+  "poll": {
+    "staffGroup": "MEDICAL_AND_DENTAL",
+    "sort": "publicationDateDesc",
+    "limit": 100
+  },
+  "use_published_from": true,
+  "overlap_hours": 3,
+  "baseline_max_pages": 5,
+  "poll_interval_minutes": 5,
+  "alert_filter": {
+    "enabled": true,
+    "include_title_words": [
+      "fellow",
+      "sho",
+      "trust doctor",
+      "locally employed",
+      "specialty doctor",
+      "specialty registrar",
+      "registrar",
+      "clinical",
+      "foundation",
+      "fy1",
+      "fy2",
+      "ct1",
+      "ct2",
+      "st1",
+      "st2",
+      "st3",
+      "led",
+      "resident",
+      "junior",
+      "senior",
+      "speciality doctor",
+      "staff grade",
+      "associate specialist",
+      "locum",
+      "doctor"
+    ],
+    "exclude_title_words": [
+      "nurse",
+      "receptionist",
+      "support worker",
+      "chef",
+      "technician",
+      "porter",
+      "dental nurse",
+      "practitioner - scrub",
+      "theatre practitioner",
+      "pharmacist",
+      "physiologist",
+      "cleaner",
+      "administrator",
+      "gp partner",
+      "salaried gp",
+      "arrs gp",
+      "general practitioner"
+    ]
+  },
+  "telegram": {
+    "send_alerts": false,
+    "max_alerts_per_run": 15
+  },
+  "cloud": {
+    "window_hours": 12,
+    "max_alerts_per_run": 20,
+    "baseline_pages": 3,
+    "heartbeat_utc_hour": 6,
+    "failure_alert_after": 6,
+    "keep_days": 14
+  }
+}
