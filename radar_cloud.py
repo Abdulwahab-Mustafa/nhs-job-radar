@@ -9,7 +9,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from radar import config, filters, nhs_feed, telegram
+from radar import classify, config, nhs_feed, telegram
 
 ROOT = Path(__file__).parent
 STATE = ROOT / "state" / "state.json"
@@ -76,7 +76,7 @@ def run(state_path=STATE, from_file=None, send=None, now=None):
         if baseline:
             seen[ref] = stamp + "|b"
             continue
-        ok, why = filters.passes(j, cfg)
+        ok, why, info = classify.evaluate(j, cfg)
         if not ok:
             seen[ref] = stamp + "|s"
             stats["skipped"] += 1
@@ -88,7 +88,7 @@ def run(state_path=STATE, from_file=None, send=None, now=None):
         try:
             if not telegram.configured():
                 raise RuntimeError("Telegram secrets are not set")
-            send(telegram.format_job(j), ("View job", j["url"]) if j.get("url") else None)
+            send(telegram.format_job(j, info=info), ("View job", j["url"]) if j.get("url") else None)
             seen[ref] = stamp + "|a"
             stats["alerted"] += 1
             print(f" ALERT {j['title']} | {j['employer']}")
