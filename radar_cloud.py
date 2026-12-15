@@ -19,6 +19,28 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
+def delay_minutes(pub_iso, at):
+    """Minutes between the advert's postDate (UTC) and the moment `at`. None if unknown."""
+    if not pub_iso:
+        return None
+    try:
+        dt = datetime.strptime(pub_iso[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    return max(0.0, round((at - dt).total_seconds() / 60, 1))
+
+
+def delay_summary(lat, since_iso):
+    """One-line summary of alert delays recorded since `since_iso` (empty string if none)."""
+    vals = sorted(v[1] for v in lat.values() if v[0] >= since_iso and v[1] is not None)
+    if not vals:
+        return ""
+    n = len(vals)
+    med = vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2
+    return (f"\n⏱ Alert delay (posted → alert), last 24h: median {med:.0f} min, "
+            f"slowest {vals[-1]:.0f} min, from {n} alerts.")
+
+
 def load_state(path):
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
@@ -33,12 +55,14 @@ def save_state(path, st):
 def run(state_path=STATE, from_file=None, send=None, now=None):
     cfg = config.load()
     cc = cfg["cloud"]
+    clock = (lambda: now) if now else utcnow      # injected time is only for tests
     now = now or utcnow()
     send = send or telegram.send
     st = load_state(state_path)
     baseline = st is None
     if baseline:
         st = {"seen": {}, "failures": 0, "heartbeat_date": "", "created": now.isoformat(timespec="seconds")}
+    lat = st.setdefault("latency", {})            # ref -> [alert time, delay in minutes]
 
     params = dict(cfg["poll"])
     if not baseline:
@@ -89,9 +113,12 @@ def run(state_path=STATE, from_file=None, send=None, now=None):
             if not telegram.configured():
                 raise RuntimeError("Telegram secrets are not set")
             send(telegram.format_job(j, info=info), ("View job", j["url"]) if j.get("url") else None)
+            sent_at = clock()
             seen[ref] = stamp + "|a"
             stats["alerted"] += 1
-            print(f" ALERT {j['title']} | {j['employer']}")
+            d = delay_minutes(j.get("pub_date"), sent_at)
+            lat[ref] = [sent_at.isoformat(timespec="seconds"), d]
+            print(f" ALERT {j['title']} | {j['employer']} | delay {d} min after posting")
         except Exception as e:
             stats["pending"] += 1
             print(f" ! send failed for {ref}: {e}")
@@ -99,6 +126,7 @@ def run(state_path=STATE, from_file=None, send=None, now=None):
     # ---- housekeeping ----
     cutoff = (now - timedelta(days=cc["keep_days"])).isoformat(timespec="seconds")
     st["seen"] = {k: v for k, v in seen.items() if v.split("|")[0] >= cutoff}
+    st["latency"] = {k: v for k, v in lat.items() if v[0] >= cutoff}
 
     # daily heartbeat so you know the radar is alive
     today = now.strftime("%Y-%m-%d")
@@ -109,6 +137,7 @@ def run(state_path=STATE, from_file=None, send=None, now=None):
         n_alert = sum(1 for v in recent if v.endswith("|a"))
         try:
             send(f"✅ Radar alive. Last 24h: {len(recent)} new medical adverts seen, {n_alert} alerts sent."
+                 + delay_summary(st["latency"], day_ago)
                  + ("\n(Feed had a problem earlier and has recovered.)" if recovered else ""))
             st["heartbeat_date"] = today
         except Exception as e:
