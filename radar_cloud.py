@@ -112,7 +112,8 @@ def run(state_path=STATE, from_file=None, send=None, now=None):
         try:
             if not telegram.configured():
                 raise RuntimeError("Telegram secrets are not set")
-            send(telegram.format_job(j, info=info), ("View job", j["url"]) if j.get("url") else None)
+            send(telegram.format_job(j, info=info) + "\n<i>☁️ via cloud radar</i>",
+                 ("View job", j["url"]) if j.get("url") else None)
             sent_at = clock()
             seen[ref] = stamp + "|a"
             stats["alerted"] += 1
