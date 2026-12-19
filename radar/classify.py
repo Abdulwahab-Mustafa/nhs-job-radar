@@ -17,6 +17,8 @@ Everything is configured in config.json:
                                   and label the specialty (default)
                        "filter" = alert only if the specialty is a target one or unclear;
                                   skip jobs clearly in an 'other' specialty
+                       "strict" = alert ONLY for your target specialties (skips 'other' and
+                                  titles where the specialty is not clear)
 
 Patterns match as whole words. A trailing * means 'starts with'
 (e.g. 'urolog*' matches urology and urological).
@@ -79,6 +81,9 @@ def evaluate(job, cfg):
         "spec_name": name,
         "level": classify_level(title, cfg),
     }
-    if cfg.get("specialty_mode", "tag") == "filter" and status == "other":
+    mode = cfg.get("specialty_mode", "tag")
+    if mode in ("filter", "strict") and status == "other":
         return False, f"specialty not in your list ({name})", info
+    if mode == "strict" and status is None:
+        return False, "specialty not clear from the title (strict mode)", info
     return True, why, info
