@@ -106,6 +106,11 @@ def run(state_path=STATE, from_file=None, send=None, now=None):
             stats["skipped"] += 1
             print(f" skip  {j['title']} | {why}")
             continue
+        if not cc.get("alerts_enabled", True):          # mute switch: still polls, never writes to the group
+            seen[ref] = stamp + "|s"
+            stats["skipped"] += 1
+            print(f" muted {j['title']} | cloud alerts are off")
+            continue
         if stats["alerted"] >= cc["max_alerts_per_run"]:
             stats["pending"] += 1          # leave unseen; next run retries
             continue
