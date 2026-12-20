@@ -73,7 +73,14 @@
       "director",
       "lead",
       "associate dean",
-      "clinical lead"
+      "clinical lead",
+      "post cct",
+      "post-cct",
+      "advanced clinical practitioner",
+      "advanced clinical fellow",
+      "advanced training fellow",
+      "ct3",
+      "ct4"
     ],
     "level_sho_words": [
       "junior",
@@ -100,9 +107,10 @@
     "baseline_pages": 3,
     "heartbeat_utc_hour": 6,
     "failure_alert_after": 6,
-    "keep_days": 14
+    "keep_days": 14,
+    "alerts_enabled": false
   },
-  "specialty_mode": "tag",
+  "specialty_mode": "filter",
   "specialties": {
     "target": {
       "Acute Medicine": [
@@ -136,7 +144,10 @@
         "ear nose and throat",
         "ear, nose and throat",
         "otolaryng*",
-        "head and neck"
+        "head and neck",
+        "rhinology",
+        "laryngology",
+        "otology"
       ],
       "General Surgery": [
         "general surgery",
@@ -147,7 +158,10 @@
         "breast surgery",
         "bariatric",
         "emergency general surgery",
-        "egs"
+        "egs",
+        "upper gastrointestinal",
+        "lower gi",
+        "hepatobiliary"
       ],
       "Neurosurgery": [
         "neurosurg*",
@@ -170,7 +184,8 @@
         "plastic*",
         "reconstructive",
         "burns",
-        "hand surgery"
+        "hand surgery",
+        "microsurgery"
       ],
       "Trauma and Orthopaedic Surgery": [
         "trauma and orthopaedic*",
@@ -178,13 +193,20 @@
         "orthopaedic*",
         "orthopedic*",
         "t&o",
-        "trauma and ortho*"
+        "trauma and ortho*",
+        "shoulder and elbow",
+        "hand and wrist",
+        "foot and ankle",
+        "arthroplasty",
+        "knee",
+        "hip"
       ],
       "Urology": [
         "urolog*"
       ],
       "Vascular Surgery": [
-        "vascular"
+        "vascular",
+        "endovascular"
       ],
       "Education": [
         "education",
@@ -200,7 +222,8 @@
         "retina",
         "cataract",
         "glaucoma",
-        "eye"
+        "eye",
+        "oculoplastic*"
       ]
     },
     "other": {
