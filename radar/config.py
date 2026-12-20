@@ -110,7 +110,7 @@
     "keep_days": 14,
     "alerts_enabled": false
   },
-  "specialty_mode": "strict",
+  "specialty_mode": "filter",
   "specialties": {
     "target": {
       "Acute Medicine": [
